@@ -3,11 +3,27 @@ import * as SQLite from 'expo-sqlite';
 // 条目类型
 export type EntryType = 'word' | 'sentence';
 
+export type LanguageCode = 'en' | 'ja' | 'es';
+
+export interface Language {
+  code: LanguageCode;
+  name: string;
+  flag: string;
+}
+
+export const LANGUAGES: Language[] = [
+  { code: 'en', name: 'English', flag: '🇺🇸' },
+  { code: 'ja', name: '日本語', flag: '🇯🇵' },
+  { code: 'es', name: 'Español', flag: '🇪🇸' },
+];
+
 // 条目数据结构
 export interface Entry {
   id: number;
   content: string;       // 原始内容
+  phonetic: string;      // 发音
   translation: string;   // 翻译内容
+  language: LanguageCode; // 语言代码
   level: number;         // 熟练度等级 1-5
   type: EntryType;       // 条目类型
   createdAt: number;     // 创建时间戳
@@ -15,7 +31,7 @@ export interface Entry {
 }
 
 const DB_NAME = 'wordbook.db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 // 数据库版本迁移
 async function migrateDb(db: SQLite.SQLiteDatabase) {
@@ -32,7 +48,7 @@ async function migrateDb(db: SQLite.SQLiteDatabase) {
   );
   const currentVersion = row ? parseInt(row.value, 10) : 0;
 
-  if (currentVersion < DB_VERSION) {
+  if (currentVersion < 1) {
     await db.execAsync(`
       CREATE TABLE IF NOT EXISTS entries (
         id        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,7 +62,18 @@ async function migrateDb(db: SQLite.SQLiteDatabase) {
     `);
     await db.runAsync(
       "INSERT OR REPLACE INTO db_meta (key, value) VALUES ('version', ?)",
-      [String(DB_VERSION)]
+      ['1']
+    );
+  }
+
+  if (currentVersion < 2) {
+    await db.execAsync(`
+      ALTER TABLE entries ADD COLUMN phonetic TEXT DEFAULT '';
+      ALTER TABLE entries ADD COLUMN language TEXT DEFAULT 'en';
+    `);
+    await db.runAsync(
+      "INSERT OR REPLACE INTO db_meta (key, value) VALUES ('version', ?)",
+      ['2']
     );
   }
 }
@@ -78,15 +105,17 @@ export async function searchEntries(keyword: string): Promise<Entry[]> {
 // 添加条目
 export async function addEntry(
   content: string,
+  phonetic: string,
   translation: string,
+  language: LanguageCode,
   level: number,
   type: EntryType
 ): Promise<void> {
   const db = await dbReady;
   const now = Date.now();
   await db.runAsync(
-    'INSERT INTO entries (content, translation, level, type, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
-    [content, translation, level, type, now, now]
+    'INSERT INTO entries (content, phonetic, translation, language, level, type, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [content, phonetic, translation, language, level, type, now, now]
   );
 }
 
@@ -94,14 +123,17 @@ export async function addEntry(
 export async function updateEntry(
   id: number,
   content: string,
+  phonetic: string,
   translation: string,
-  level: number
+  language: LanguageCode,
+  level: number,
+  type: EntryType
 ): Promise<void> {
   const db = await dbReady;
   const now = Date.now();
   await db.runAsync(
-    'UPDATE entries SET content = ?, translation = ?, level = ?, updatedAt = ? WHERE id = ?',
-    [content, translation, level, now, id]
+    'UPDATE entries SET content = ?, phonetic = ?, translation = ?, language = ?, level = ?, type = ?, updatedAt = ? WHERE id = ?',
+    [content, phonetic, translation, language, level, type, now, id]
   );
 }
 

@@ -1,61 +1,32 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { addEntry, EntryType } from '@/lib/database';
-import { LevelSelector } from '@/components/LevelSelector';
-
-function TypeToggle({
-  value,
-  onChange,
-}: {
-  value: EntryType;
-  onChange: (v: EntryType) => void;
-}) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 0, borderWidth: 0.5, borderColor: '#D0D0CC', alignSelf: 'flex-start' }}>
-      {(['word', 'sentence'] as EntryType[]).map((t) => (
-        <Pressable
-          key={t}
-          onPress={() => onChange(t)}
-          style={{
-            paddingHorizontal: 20,
-            paddingVertical: 10,
-            backgroundColor: value === t ? '#2C2C2C' : '#F9F9F6',
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 14,
-              fontWeight: '600',
-              color: value === t ? '#F9F9F6' : '#2C2C2C',
-            }}
-          >
-            {t === 'word' ? '单词' : '句子'}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
+import { addEntry, EntryType, LANGUAGES, LanguageCode } from '@/lib/database';
+import { getTheme } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 export default function AddEntry({ onGoBack }: { onGoBack: () => void }) {
   const [content, setContent] = useState('');
+  const [phonetic, setPhonetic] = useState('');
   const [translation, setTranslation] = useState('');
+  const [language, setLanguage] = useState<LanguageCode>('en');
   const [level, setLevel] = useState(1);
   const [type, setType] = useState<EntryType>('word');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const theme = getTheme();
 
   const handleSave = async () => {
     if (!content.trim() || !translation.trim()) {
-      setError('原始内容和翻译内容不能为空');
+      setError(t('errorRequired'));
       return;
     }
     setError('');
     setSaving(true);
     try {
-      await addEntry(content.trim(), translation.trim(), level, type);
+      await addEntry(content.trim(), phonetic.trim(), translation.trim(), language, level, type);
       onGoBack();
     } finally {
       setSaving(false);
@@ -63,41 +34,25 @@ export default function AddEntry({ onGoBack }: { onGoBack: () => void }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#F9F9F6' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       <View
         style={{
-          paddingTop: 56,
           paddingHorizontal: 20,
-          paddingBottom: 12,
+          paddingVertical: 12,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderBottomWidth: 0.5,
-          borderBottomColor: '#E3E3E0',
+          backgroundColor: theme.background,
         }}
       >
         <Pressable
           onPress={onGoBack}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
+          style={{ padding: 4 }}
         >
-          <Ionicons name="arrow-back" size={22} color="#2C2C2C" />
-          <Text style={{ fontSize: 15, color: '#2C2C2C' }}>返回</Text>
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: '#2C2C2C' }}>添加条目</Text>
-        <Pressable
-          onPress={handleSave}
-          disabled={saving}
-          style={{
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            backgroundColor: '#2E5C50',
-            opacity: saving ? 0.6 : 1,
-          }}
-        >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: '#F9F9F6' }}>
-            {saving ? '保存中…' : '保存'}
-          </Text>
-        </Pressable>
+        <Text style={{ fontSize: 18, fontWeight: '600', color: theme.text }}>{t('addPhrase')}</Text>
+        <View style={{ width: 30 }} />
       </View>
 
       <KeyboardAvoidingView
@@ -105,71 +60,208 @@ export default function AddEntry({ onGoBack }: { onGoBack: () => void }) {
         style={{ flex: 1 }}
       >
         <ScrollView
-          contentContainerStyle={{ padding: 24, gap: 28 }}
+          contentContainerStyle={{ padding: 24, gap: 24, paddingBottom: 100 }}
           keyboardShouldPersistTaps="handled"
+          bounces={false}
+          scrollEnabled={false}
+          showsVerticalScrollIndicator={false}
         >
           {error ? (
             <Text style={{ fontSize: 13, color: '#DC2626' }}>{error}</Text>
           ) : null}
 
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, color: theme.textTertiary, fontWeight: '600', letterSpacing: 0.8 }}>
+              {t('language')}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {LANGUAGES.map((lang) => (
+                <Pressable
+                  key={lang.code}
+                  onPress={() => setLanguage(lang.code)}
+                  style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    paddingHorizontal: 10,
+                    paddingVertical: 12,
+                    borderRadius: 10,
+                    backgroundColor: language === lang.code ? theme.accent : theme.card,
+                    borderWidth: 1,
+                    borderColor: language === lang.code ? theme.accent : theme.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 15 }}>{lang.flag}</Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '600',
+                      color: language === lang.code ? theme.buttonText : theme.text,
+                    }}
+                  >
+                    {lang.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
           <View style={{ gap: 6 }}>
-            <Text style={{ fontSize: 11, color: '#999', fontWeight: '600', letterSpacing: 0.8 }}>
-              原始内容
+            <Text style={{ fontSize: 12, color: theme.textTertiary, fontWeight: '600', letterSpacing: 0.8 }}>
+              {t('content')}
             </Text>
             <TextInput
               value={content}
               onChangeText={setContent}
-              placeholder="输入单词或句子（支持任意语言）"
-              placeholderTextColor="#BBB"
+              placeholder={t('contentPlaceholder')}
+              placeholderTextColor={theme.placeholder}
               multiline
               style={{
                 fontSize: 16,
-                fontWeight: '600',
-                color: '#2C2C2C',
-                borderBottomWidth: 1.5,
-                borderBottomColor: content ? '#2E5C50' : '#D0D0CC',
-                paddingVertical: 8,
-                minHeight: 44,
+                color: theme.text,
+                backgroundColor: theme.card,
+                borderRadius: 12,
+                padding: 16,
+                borderWidth: 1,
+                borderColor: content ? theme.accent : theme.border,
+                minHeight: 56,
               }}
             />
           </View>
 
           <View style={{ gap: 6 }}>
-            <Text style={{ fontSize: 11, color: '#999', fontWeight: '600', letterSpacing: 0.8 }}>
-              翻译内容
+            <Text style={{ fontSize: 12, color: theme.textTertiary, fontWeight: '600', letterSpacing: 0.8 }}>
+              {t('phonetic')}
+            </Text>
+            <TextInput
+              value={phonetic}
+              onChangeText={setPhonetic}
+              placeholder={t('phoneticPlaceholder')}
+              placeholderTextColor={theme.placeholder}
+              style={{
+                fontSize: 16,
+                color: theme.text,
+                backgroundColor: theme.card,
+                borderRadius: 12,
+                padding: 16,
+                borderWidth: 1,
+                borderColor: phonetic ? theme.accent : theme.border,
+              }}
+            />
+          </View>
+
+          <View style={{ gap: 6 }}>
+            <Text style={{ fontSize: 12, color: theme.textTertiary, fontWeight: '600', letterSpacing: 0.8 }}>
+              {t('translation')}
             </Text>
             <TextInput
               value={translation}
               onChangeText={setTranslation}
-              placeholder="输入翻译（支持任意语言）"
-              placeholderTextColor="#BBB"
+              placeholder={t('translationPlaceholder')}
+              placeholderTextColor={theme.placeholder}
               multiline
               style={{
-                fontSize: 15,
-                color: '#2C2C2C',
-                borderBottomWidth: 1.5,
-                borderBottomColor: translation ? '#2E5C50' : '#D0D0CC',
-                paddingVertical: 8,
-                minHeight: 44,
+                fontSize: 16,
+                color: theme.text,
+                backgroundColor: theme.card,
+                borderRadius: 12,
+                padding: 16,
+                borderWidth: 1,
+                borderColor: translation ? theme.accent : theme.border,
+                minHeight: 56,
               }}
             />
           </View>
 
           <View style={{ gap: 10 }}>
-            <Text style={{ fontSize: 11, color: '#999', fontWeight: '600', letterSpacing: 0.8 }}>
-              条目类型
+            <Text style={{ fontSize: 12, color: theme.textTertiary, fontWeight: '600', letterSpacing: 0.8 }}>
+              {t('type')}
             </Text>
-            <TypeToggle value={type} onChange={setType} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(['word', 'sentence'] as EntryType[]).map((entryType) => (
+                <Pressable
+                  key={entryType}
+                  onPress={() => setType(entryType)}
+                  style={{
+                    flex: 1,
+                    paddingHorizontal: 20,
+                    paddingVertical: 14,
+                    borderRadius: 12,
+                    backgroundColor: type === entryType ? theme.accent : theme.card,
+                    borderWidth: 1,
+                    borderColor: type === entryType ? theme.accent : theme.border,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 15,
+                      fontWeight: '600',
+                      color: type === entryType ? theme.buttonText : theme.text,
+                    }}
+                  >
+                    {entryType === 'word' ? t('word') : t('sentence')}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
 
           <View style={{ gap: 10 }}>
-            <Text style={{ fontSize: 11, color: '#999', fontWeight: '600', letterSpacing: 0.8 }}>
-              熟练度等级（1 = 陌生，5 = 熟练）
+            <Text style={{ fontSize: 12, color: theme.textTertiary, fontWeight: '600', letterSpacing: 0.8 }}>
+              {t('level')}
             </Text>
-            <LevelSelector value={level} onChange={setLevel} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Pressable
+                  key={n}
+                  onPress={() => setLevel(n)}
+                  style={{
+                    flex: 1,
+                    height: 48,
+                    borderRadius: 12,
+                    backgroundColor: level === n ? theme.accent : theme.card,
+                    borderWidth: 1,
+                    borderColor: level === n ? theme.accent : theme.border,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 15,
+                      fontWeight: '600',
+                      color: level === n ? theme.buttonText : theme.text,
+                    }}
+                  >
+                    {n}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={{ fontSize: 12, color: theme.textTertiary }}>{t('levelHint')}</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+
+      <View style={{ paddingHorizontal: 24, paddingVertical: 16, paddingBottom: 32, backgroundColor: theme.background }}>
+        <Pressable
+          onPress={handleSave}
+          disabled={saving}
+          style={{
+            paddingVertical: 14,
+            backgroundColor: theme.accent,
+            borderRadius: 20,
+            opacity: saving ? 0.6 : 1,
+          }}
+        >
+          <Text style={{ fontSize: 16, fontWeight: '600', color: theme.buttonText, textAlign: 'center' }}>
+            {saving ? t('saving') : t('save')}
+          </Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
   );
 }

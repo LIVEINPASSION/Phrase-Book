@@ -1,4 +1,4 @@
-type Screen = 'main' | 'add' | 'edit' | 'search';
+type Screen = 'main' | 'add' | 'edit' | 'search' | 'settings';
 
 interface NavigationState {
   screen: Screen;
@@ -21,10 +21,10 @@ export function subscribe(listener: () => void) {
 
 export function navigate(screen: Screen, params?: { id?: number }) {
   currentState = { screen, params };
-  listeners.forEach((l) => l());
+  [...listeners].forEach((l) => l());
 }
 
 export function goBack() {
   currentState = { screen: 'main' };
-  listeners.forEach((l) => l());
+  [...listeners].forEach((l) => l());
 }
