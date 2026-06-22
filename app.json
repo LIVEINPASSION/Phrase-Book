@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "词句本",
+    "slug": "phrase-book",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "bundleIdentifier": "com.miaoda.appccpkpakit4w1"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1,
+      "package": "com.miaoda.appccpkpakit4w1"
+    },
+    "plugins": [
+      "expo-sqlite"
+    ],
+    "main": "index.js"
+  }
+}
