@@ -7,6 +7,7 @@ import { LevelSelector } from '@/components/LevelSelector';
 
 export default function EditEntry({ id, onGoBack }: { id: number | undefined; onGoBack: () => void }) {
   const [entry, setEntry] = useState<Entry | null>(null);
+  const [content, setContent] = useState('');
   const [translation, setTranslation] = useState('');
   const [level, setLevel] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -18,6 +19,7 @@ export default function EditEntry({ id, onGoBack }: { id: number | undefined; on
     const data = await getEntryById(id);
     if (data) {
       setEntry(data);
+      setContent(data.content);
       setTranslation(data.translation);
       setLevel(data.level);
     }
@@ -29,6 +31,10 @@ export default function EditEntry({ id, onGoBack }: { id: number | undefined; on
   }, [loadEntry]);
 
   const handleSave = async () => {
+    if (!content.trim()) {
+      setError('原始内容不能为空');
+      return;
+    }
     if (!translation.trim()) {
       setError('翻译内容不能为空');
       return;
@@ -36,7 +42,7 @@ export default function EditEntry({ id, onGoBack }: { id: number | undefined; on
     setError('');
     setSaving(true);
     try {
-      await updateEntry(id!, translation.trim(), level);
+      await updateEntry(id!, content.trim(), translation.trim(), level);
       onGoBack();
     } finally {
       setSaving(false);
@@ -111,19 +117,24 @@ export default function EditEntry({ id, onGoBack }: { id: number | undefined; on
 
           <View style={{ gap: 6 }}>
             <Text style={{ fontSize: 11, color: '#999', fontWeight: '600', letterSpacing: 0.8 }}>
-              原始内容（不可修改）
+              原始内容
             </Text>
-            <View
+            <TextInput
+              value={content}
+              onChangeText={setContent}
+              placeholder="输入原始内容"
+              placeholderTextColor="#BBB"
+              multiline
               style={{
-                paddingVertical: 10,
-                borderBottomWidth: 1,
-                borderBottomColor: '#D0D0CC',
+                fontSize: 16,
+                fontWeight: '700',
+                color: '#2C2C2C',
+                borderBottomWidth: 1.5,
+                borderBottomColor: content ? '#2E5C50' : '#D0D0CC',
+                paddingVertical: 8,
+                minHeight: 44,
               }}
-            >
-              <Text style={{ fontSize: 16, fontWeight: '700', color: '#2C2C2C' }}>
-                {entry.content}
-              </Text>
-            </View>
+            />
             <View
               style={{
                 alignSelf: 'flex-start',

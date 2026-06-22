@@ -1,5 +1,4 @@
-import { useRef } from 'react';
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 
 const styles = StyleSheet.create({
   container: { flexDirection: 'row', gap: 8 },
@@ -22,38 +21,24 @@ export function LevelSelector({
   value: number;
   onChange: (v: number) => void;
 }) {
-  const pressedRef = useRef<number | null>(null);
-
-  const handlePressIn = (n: number) => () => {
-    pressedRef.current = n;
-  };
-
-  const handlePressOut = () => {
-    pressedRef.current = null;
-  };
-
   return (
     <View style={styles.container}>
       {[1, 2, 3, 4, 5].map((n) => {
         const isActive = value === n;
-        const isPressed = pressedRef.current === n;
         return (
-          <Pressable
+          <TouchableOpacity
             key={n}
             onPress={() => onChange(n)}
-            onPressIn={handlePressIn(n)}
-            onPressOut={handlePressOut}
+            activeOpacity={0.6}
             style={[
               styles.button,
               isActive ? styles.buttonActive : styles.buttonInactive,
-              isPressed && { opacity: 0.6 },
             ]}
-            android_ripple={{ color: 'rgba(0,0,0,0.15)', borderless: false }}
           >
             <Text style={isActive ? styles.textActive : styles.textInactive}>
               {n}
             </Text>
-          </Pressable>
+          </TouchableOpacity>
         );
       })}
     </View>

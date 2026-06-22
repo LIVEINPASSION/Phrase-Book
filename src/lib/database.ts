@@ -90,17 +90,18 @@ export async function addEntry(
   );
 }
 
-// 更新条目（仅允许修改翻译和等级）
+// 更新条目
 export async function updateEntry(
   id: number,
+  content: string,
   translation: string,
   level: number
 ): Promise<void> {
   const db = await dbReady;
   const now = Date.now();
   await db.runAsync(
-    'UPDATE entries SET translation = ?, level = ?, updatedAt = ? WHERE id = ?',
-    [translation, level, now, id]
+    'UPDATE entries SET content = ?, translation = ?, level = ?, updatedAt = ? WHERE id = ?',
+    [content, translation, level, now, id]
   );
 }
 
